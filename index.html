@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Man of The Year Awards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=DM+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0A0F33; --gold:#D2B46F; --white:#FFFFFF; --coral:#E0675F; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { background:var(--gold); }
+  body {
+    min-height:100vh; padding:12px; background:var(--gold);
+    font:400 17px/1.45 "DM Sans", system-ui, sans-serif; color:var(--white);
+    display:flex;
+  }
+  .panel {
+    position:relative; overflow:hidden; flex:1;
+    background:var(--navy); padding:40px 26px;
+    display:flex; flex-direction:column; justify-content:center; gap:22px;
+  }
+  .panel::before { /* grain, like the slides */
+    content:""; position:absolute; inset:0; pointer-events:none; opacity:.1;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .3 0 0 0 0 .6 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .wave { position:absolute; pointer-events:none; opacity:.85; }
+  .wave.top { right:-60px; top:-40px; width:300px; transform:rotate(12deg); }
+  .wave.bottom { left:-80px; bottom:-60px; width:300px; transform:rotate(190deg); }
+  .content { position:relative; max-width:460px; width:100%; margin:0 auto; display:flex; flex-direction:column; gap:22px; }
+  .small { font-size:16px; }
+  h1, .name {
+    font-family:"Cinzel Decorative", serif; font-weight:700; color:var(--gold);
+    line-height:1.08; letter-spacing:.01em;
+  }
+  h1 { font-size:clamp(36px, 11vw, 52px); }
+  .name { font-size:clamp(40px, 13vw, 64px); }
+  b { font-weight:700; }
+  .meta { font-size:16px; letter-spacing:.02em; text-transform:uppercase; }
+  button {
+    align-self:flex-start; font:700 16px/1 "DM Sans", sans-serif; letter-spacing:.06em;
+    color:var(--navy); background:var(--gold); border:0; padding:16px 30px; cursor:pointer;
+  }
+  button:active { opacity:.85; }
+  [hidden] { display:none !important; }
+  .in { animation:in .8s ease both; }
+  @keyframes in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  table { border-collapse:collapse; width:100%; }
+  td { padding:9px 0; border-bottom:1px solid rgba(210,180,111,.3); }
+  td:last-child { text-align:right; font-weight:700; color:var(--gold); }
+  .seal { font:700 20px/1 ui-monospace, Menlo, monospace; color:var(--gold); letter-spacing:.06em; }
+  .bad { color:var(--coral); }
+</style>
+</head>
+<body>
+<div class="panel">
+  <svg class="wave top" id="w1" viewBox="0 0 300 300" fill="none"></svg>
+  <svg class="wave bottom" id="w2" viewBox="0 0 300 300" fill="none"></svg>
+
+  <div class="content">
+    <!-- Champion reveal -->
+    <section id="pick" hidden class="content in">
+      <p class="small" id="hello"></p>
+      <h1>Man of The Year Awards</h1>
+      <div id="sealed" class="content">
+        <p>You have been assigned a <b>Man</b> to <b>Champion</b>. Nobody else has seen who.</p>
+        <button id="open">Reveal your man</button>
+      </div>
+      <div id="opened" hidden class="content in">
+        <p>Your man is</p>
+        <p class="name" id="man"></p>
+        <p>As <b>Champion</b>, it's your job to find out what your man has been up to this year, hear his accomplishments and make the case for why he should win.</p>
+        <p>Three minutes max. Slides are welcome but five slides max. It's a pitch not an essay.</p>
+      </div>
+    </section>
+
+    <!-- Full draw, shown on the night -->
+    <section id="verify" hidden class="content in">
+      <h1>The Draw</h1>
+      <table id="pairs"></table>
+      <p>Seal sent to the group before the draw:</p>
+      <p class="seal" id="sealHash"></p>
+      <p id="check" class="small"></p>
+    </section>
+
+    <section id="none" hidden class="content in">
+      <h1>Man of The Year Awards</h1>
+      <p>This link is missing its draw. Use the exact link you were sent.</p>
+    </section>
+
+    <p class="meta">Sat 19 Dec <b>5pm</b><br>Serai, North Fremantle</p>
+  </div>
+</div>
+<script>
+  const $ = id => document.getElementById(id);
+
+  // Coral line waves, in the style of the slides
+  function wave(svg, seed) {
+    let paths = "";
+    for (let i = 0; i < 22; i++) {
+      const t = i / 21, pts = [];
+      for (let x = -20; x <= 320; x += 10) {
+        const y = 150 + Math.sin(x / 48 + seed + t * 1.6) * (70 - t * 30)
+                      + Math.cos(x / 90 + t * 2.4) * 40 + (t - .5) * 70;
+        pts.push(x + "," + y.toFixed(1));
+      }
+      paths += `<polyline points="${pts.join(" ")}" stroke="#E0675F" stroke-width=".8" opacity="${.45 + t * .5}"/>`;
+    }
+    svg.innerHTML = paths;
+  }
+  wave($("w1"), 0); wave($("w2"), 2);
+
+  function decode(s) {
+    s = s.replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    const bytes = Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  async function sha256(text) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  async function main() {
+    const h = location.hash.slice(1);
+    try {
+      if (h.startsWith("c=")) {
+        const d = decode(h.slice(2));
+        $("hello").textContent = d.c + ",";
+        $("man").textContent = d.m;
+        $("pick").hidden = false;
+        $("open").onclick = () => { $("sealed").hidden = true; $("opened").hidden = false; };
+      } else if (h.startsWith("v=")) {
+        const d = decode(h.slice(2));
+        d.p.forEach(([c, m]) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = "<td></td><td></td>";
+          tr.children[0].textContent = c;
+          tr.children[1].textContent = m;
+          $("pairs").appendChild(tr);
+        });
+        const text = d.p.map(([c, m]) => c + ">" + m).join("\n") + "\n" + d.s;
+        $("sealHash").textContent = (await sha256(text)).slice(0, 12);
+        $("check").innerHTML = d.p.every(([c, m]) => c !== m)
+          ? "This seal is worked out from the list above. If it matches the one in the group chat, the draw hasn't been touched."
+          : '<span class="bad">Something is wrong with this draw.</span>';
+        $("verify").hidden = false;
+      } else { $("none").hidden = false; }
+    } catch (e) { $("none").hidden = false; }
+  }
+  main();
+  addEventListener("hashchange", () => location.reload());
+</script>
+</body>
+</html>
