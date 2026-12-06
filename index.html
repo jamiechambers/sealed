@@ -4,86 +4,112 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#D2B46F">
 <title>Man of The Year Awards</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=DM+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root { --navy:#0A0F33; --gold:#D2B46F; --white:#FFFFFF; --coral:#E0675F; }
+  :root { --navy:#0A0F33; --gold:#D2B46F; --white:#FFFFFF; --coral:#E0675F; --shine:50%; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  html { background:var(--gold); }
+  html, body { background:var(--gold); }
   body {
-    min-height:100vh; padding:12px; background:var(--gold);
+    min-height:100vh; min-height:100dvh; padding:12px; display:flex;
     font:400 17px/1.45 "DM Sans", system-ui, sans-serif; color:var(--white);
-    display:flex;
   }
   .panel {
-    position:relative; overflow:hidden; flex:1;
-    background:var(--navy); padding:40px 26px;
-    display:flex; flex-direction:column; justify-content:center; gap:22px;
+    position:relative; overflow:hidden; flex:1; background:var(--navy);
+    padding:40px 26px; display:flex; flex-direction:column; justify-content:center;
   }
-  .panel::before { /* grain, like the slides */
+  .panel::after { /* grain, like the slides */
     content:""; position:absolute; inset:0; pointer-events:none; opacity:.1;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .3 0 0 0 0 .6 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
-  .wave { position:absolute; pointer-events:none; opacity:.85; }
-  .wave.top { right:-60px; top:-40px; width:300px; transform:rotate(12deg); }
-  .wave.bottom { left:-80px; bottom:-60px; width:300px; transform:rotate(190deg); }
-  .content { position:relative; max-width:460px; width:100%; margin:0 auto; display:flex; flex-direction:column; gap:22px; }
-  .small { font-size:16px; }
-  h1, .name {
-    font-family:"Cinzel Decorative", serif; font-weight:700; color:var(--gold);
-    line-height:1.08; letter-spacing:.01em;
+  #waves { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .content { position:relative; z-index:1; max-width:460px; width:100%; margin:0 auto; display:flex; flex-direction:column; gap:22px; }
+
+  /* Gold that catches the light: the highlight follows phone tilt, or drifts on its own */
+  .gold {
+    font-family:"Cinzel Decorative", serif; font-weight:700; line-height:1.08; letter-spacing:.01em;
+    background:linear-gradient(105deg, #A8853F 0%, #D2B46F 30%, #FFF4CF 47%, #FFFFFF 50%, #FFF4CF 53%, #D2B46F 70%, #A8853F 100%);
+    background-size:300% 100%; background-position:var(--shine) 0;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:drift 6s ease-in-out infinite alternate;
   }
-  h1 { font-size:clamp(36px, 11vw, 52px); }
-  .name { font-size:clamp(40px, 13vw, 64px); }
+  .tilting .gold:not(.landed) { animation:none; }
+  @keyframes drift { from { background-position:15% 0; } to { background-position:85% 0; } }
+  h1.gold { font-size:clamp(36px, 11vw, 52px); }
+
   b { font-weight:700; }
   .meta { font-size:16px; letter-spacing:.02em; text-transform:uppercase; }
   button {
     align-self:flex-start; font:700 16px/1 "DM Sans", sans-serif; letter-spacing:.06em;
     color:var(--navy); background:var(--gold); border:0; padding:16px 30px; cursor:pointer;
+    animation:pulse 2.4s ease-in-out infinite;
   }
-  button:active { opacity:.85; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(210,180,111,.45); } 50% { box-shadow:0 0 0 10px rgba(210,180,111,0); } }
   [hidden] { display:none !important; }
-  .in { animation:in .8s ease both; }
+  .in { animation:in .7s ease both; }
+  .out { animation:out .35s ease both; }
   @keyframes in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  @keyframes out { to { opacity:0; transform:translateY(-6px); } }
+
+  /* The spin */
+  .stage { display:flex; flex-direction:column; gap:10px; }
+  .caption { min-height:1.45em; transition:opacity .3s; }
+  .reel { height:1.3em; font-size:clamp(34px, 10.5vw, 60px); position:relative; }
+  .reel .gold { position:absolute; left:0; top:0; white-space:nowrap; font-size:inherit; }
+  .spinning .gold { filter:blur(1.5px); opacity:.75; }
+  .tick { animation:tick .09s ease-out both; }
+  @keyframes tick { from { transform:translateY(-35%); opacity:.2; } to { transform:none; } }
+  .landed { animation:land .7s cubic-bezier(.2,1.6,.4,1) both; }
+  body:not(.tilting) .landed { animation:land .7s cubic-bezier(.2,1.6,.4,1) both, drift 6s ease-in-out .7s infinite alternate; }
+  @keyframes land { 0% { transform:scale(.85); filter:blur(3px); } 60% { transform:scale(1.07); filter:none; } 100% { transform:scale(1); } }
+  .flash { position:absolute; inset:-30%; pointer-events:none; opacity:0;
+    background:radial-gradient(closest-side, rgba(255,244,207,.55), rgba(255,244,207,0)); }
+  .flash.go { animation:flash .9s ease-out both; }
+  @keyframes flash { 0% { opacity:0; transform:scale(.6); } 25% { opacity:1; } 100% { opacity:0; transform:scale(1.3); } }
+
   table { border-collapse:collapse; width:100%; }
   td { padding:9px 0; border-bottom:1px solid rgba(210,180,111,.3); }
   td:last-child { text-align:right; font-weight:700; color:var(--gold); }
-  .seal { font:700 20px/1 ui-monospace, Menlo, monospace; color:var(--gold); letter-spacing:.06em; }
-  .bad { color:var(--coral); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gold, button, .landed { animation:none !important; }
+  }
 </style>
 </head>
 <body>
 <div class="panel">
-  <svg class="wave top" id="w1" viewBox="0 0 300 300" fill="none"></svg>
-  <svg class="wave bottom" id="w2" viewBox="0 0 300 300" fill="none"></svg>
+  <svg id="waves" preserveAspectRatio="xMidYMid slice" viewBox="0 0 400 800" fill="none" aria-hidden="true"></svg>
 
   <div class="content">
     <!-- Champion reveal -->
     <section id="pick" hidden class="content in">
-      <p class="small" id="hello"></p>
-      <h1>Man of The Year Awards</h1>
+      <p id="hello"></p>
+      <h1 class="gold">Man of The Year Awards</h1>
       <div id="sealed" class="content">
         <p>You have been assigned a <b>Man</b> to <b>Champion</b>.</p>
         <button id="open">Reveal your man</button>
       </div>
-      <div id="opened" hidden class="content in">
-        <p>Your man is</p>
-        <p class="name" id="man"></p>
+      <div id="stage" hidden class="stage">
+        <p class="caption" id="caption">Drawing your man…</p>
+        <div class="reel" id="reel"><div class="flash" id="flash"></div><p class="gold" id="man"></p></div>
+      </div>
+      <div id="brief" hidden class="content in">
         <p>As <b>Champion</b>, it's your job to find out what your man has been up to this year, hear his accomplishments and make the case for why he should win.</p>
         <p>Three minutes max. Slides are welcome but five slides max. It's a pitch not an essay.</p>
       </div>
     </section>
 
-    <!-- Full draw, shown on the night -->
+    <!-- Full draw, for the night -->
     <section id="verify" hidden class="content in">
-      <h1>The Draw</h1>
+      <h1 class="gold">The Draw</h1>
       <table id="pairs"></table>
     </section>
 
     <section id="none" hidden class="content in">
-      <h1>Man of The Year Awards</h1>
+      <h1 class="gold">Man of The Year Awards</h1>
       <p>This link is missing its draw. Use the exact link you were sent.</p>
     </section>
 
@@ -92,22 +118,96 @@
 </div>
 <script>
   const $ = id => document.getElementById(id);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  // Coral line waves, in the style of the slides
-  function wave(svg, seed) {
-    let paths = "";
-    for (let i = 0; i < 22; i++) {
-      const t = i / 21, pts = [];
-      for (let x = -20; x <= 320; x += 10) {
-        const y = 150 + Math.sin(x / 48 + seed + t * 1.6) * (70 - t * 30)
-                      + Math.cos(x / 90 + t * 2.4) * 40 + (t - .5) * 70;
-        pts.push(x + "," + y.toFixed(1));
-      }
-      paths += `<polyline points="${pts.join(" ")}" stroke="#E0675F" stroke-width=".8" opacity="${.45 + t * .5}"/>`;
+  /* ---- Coral ribbons, twisting slowly like the slides ---- */
+  const ribbons = [
+    { cy: 120, amp: 70, k: .011, w: 120, tw: .009, ph: 0,   n: 20 },
+    { cy: 690, amp: 60, k: .013, w: 110, tw: .011, ph: 2.1, n: 20 },
+  ];
+  const svg = $("waves");
+  ribbons.forEach(r => {
+    r.lines = [];
+    for (let i = 0; i < r.n; i++) {
+      const l = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+      l.setAttribute("stroke", "#E0675F");
+      l.setAttribute("stroke-width", ".9");
+      l.setAttribute("opacity", (.35 + .55 * Math.sin(Math.PI * i / (r.n - 1))).toFixed(2));
+      svg.appendChild(l); r.lines.push(l);
     }
-    svg.innerHTML = paths;
+  });
+  function drawWaves(t) {
+    ribbons.forEach(r => {
+      r.lines.forEach((l, i) => {
+        const s = i / (r.n - 1) - .5, pts = [];
+        for (let x = -120; x <= 520; x += 10) {
+          const mid = r.cy + Math.sin(x * r.k + t * .35 + r.ph) * r.amp;
+          const y = mid + s * r.w * Math.cos(x * r.tw - t * .5 + r.ph);
+          pts.push(x + "," + y.toFixed(1));
+        }
+        l.setAttribute("points", pts.join(" "));
+      });
+    });
   }
-  wave($("w1"), 0); wave($("w2"), 2);
+  drawWaves(0);
+  if (!still) (function loop(ms) { drawWaves(ms / 1000); requestAnimationFrame(loop); })(0);
+
+  /* ---- Gold shine follows the phone's tilt ---- */
+  let tiltOn = false;
+  function onTilt(e) {
+    if (e.gamma == null) return;
+    if (!tiltOn) { tiltOn = true; document.body.classList.add("tilting"); }
+    const g = Math.max(-35, Math.min(35, e.gamma)), b = Math.max(-20, Math.min(20, (e.beta || 45) - 45));
+    document.documentElement.style.setProperty("--shine", (50 + g * 1.3 + b * .6) + "%");
+  }
+  function startTilt() {
+    const D = window.DeviceOrientationEvent;
+    if (!D) return;
+    if (typeof D.requestPermission === "function") { // iPhone asks first
+      D.requestPermission().then(s => s === "granted" && addEventListener("deviceorientation", onTilt)).catch(() => {});
+    } else addEventListener("deviceorientation", onTilt);
+  }
+  startTilt();
+  addEventListener("pointermove", e => { // desktop: follow the mouse
+    if (tiltOn || e.pointerType !== "mouse") return;
+    document.body.classList.add("tilting");
+    document.documentElement.style.setProperty("--shine", (15 + 70 * e.clientX / innerWidth) + "%");
+  });
+
+  /* ---- The reveal ---- */
+  async function reveal(d) {
+    startTilt();
+    const man = $("man"), reel = $("reel");
+    $("sealed").classList.add("out"); await wait(350);
+    $("sealed").hidden = true; $("stage").hidden = false; $("stage").classList.add("in");
+
+    const pool = (d.n || []).filter(x => x !== d.c && x !== d.m);
+    const letters = "ABCDEFGHIJKLMNOPRSTW";
+    const fake = () => pool.length ? pool[Math.floor(Math.random() * pool.length)]
+      : Array.from(d.m, ch => ch === " " ? " " : letters[Math.floor(Math.random() * letters.length)]).join("");
+
+    if (!still) {
+      reel.classList.add("spinning");
+      let delay = 55, last = "";
+      while (delay < 420) {
+        let next = fake(); if (next === last && pool.length > 1) next = fake();
+        last = next; man.textContent = next;
+        man.classList.remove("tick"); void man.offsetWidth; man.classList.add("tick");
+        await wait(delay); delay *= 1.13;
+      }
+      await wait(250);
+      reel.classList.remove("spinning");
+    }
+    man.classList.remove("tick");
+    $("caption").textContent = "Your man is";
+    man.textContent = d.m;
+    man.classList.add("landed");
+    $("flash").classList.add("go");
+    if (navigator.vibrate) navigator.vibrate([20, 60, 90]);
+    await wait(900);
+    $("brief").hidden = false;
+  }
 
   function decode(s) {
     s = s.replace(/-/g, "+").replace(/_/g, "/");
@@ -115,33 +215,23 @@
     const bytes = Uint8Array.from(atob(s), c => c.charCodeAt(0));
     return JSON.parse(new TextDecoder().decode(bytes));
   }
-  async function sha256(text) {
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
-  }
-  async function main() {
+  try {
     const h = location.hash.slice(1);
-    try {
-      if (h.startsWith("c=")) {
-        const d = decode(h.slice(2));
-        $("hello").textContent = d.c + ",";
-        $("man").textContent = d.m;
-        $("pick").hidden = false;
-        $("open").onclick = () => { $("sealed").hidden = true; $("opened").hidden = false; };
-      } else if (h.startsWith("v=")) {
-        const d = decode(h.slice(2));
-        d.p.forEach(([c, m]) => {
-          const tr = document.createElement("tr");
-          tr.innerHTML = "<td></td><td></td>";
-          tr.children[0].textContent = c;
-          tr.children[1].textContent = m;
-          $("pairs").appendChild(tr);
-        });
-        $("verify").hidden = false;
-      } else { $("none").hidden = false; }
-    } catch (e) { $("none").hidden = false; }
-  }
-  main();
+    if (h.startsWith("c=")) {
+      const d = decode(h.slice(2));
+      $("hello").textContent = d.c + ",";
+      $("pick").hidden = false;
+      $("open").onclick = () => reveal(d);
+    } else if (h.startsWith("v=")) {
+      decode(h.slice(2)).p.forEach(([c, m]) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = "<td></td><td></td>";
+        tr.children[0].textContent = c; tr.children[1].textContent = m;
+        $("pairs").appendChild(tr);
+      });
+      $("verify").hidden = false;
+    } else $("none").hidden = false;
+  } catch (e) { $("none").hidden = false; }
   addEventListener("hashchange", () => location.reload());
 </script>
 </body>
