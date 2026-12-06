@@ -161,14 +161,9 @@
     const g = Math.max(-35, Math.min(35, e.gamma)), b = Math.max(-20, Math.min(20, (e.beta || 45) - 45));
     document.documentElement.style.setProperty("--shine", (50 + g * 1.3 + b * .6) + "%");
   }
-  function startTilt() {
-    const D = window.DeviceOrientationEvent;
-    if (!D) return;
-    if (typeof D.requestPermission === "function") { // iPhone asks first
-      D.requestPermission().then(s => s === "granted" && addEventListener("deviceorientation", onTilt)).catch(() => {});
-    } else addEventListener("deviceorientation", onTilt);
-  }
-  startTilt();
+  // Android gives tilt freely; iPhones would ask permission, so they just get the drifting shine
+  if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== "function")
+    addEventListener("deviceorientation", onTilt);
   addEventListener("pointermove", e => { // desktop: follow the mouse
     if (tiltOn || e.pointerType !== "mouse") return;
     document.body.classList.add("tilting");
@@ -177,7 +172,6 @@
 
   /* ---- The reveal ---- */
   async function reveal(d) {
-    startTilt();
     const man = $("man"), reel = $("reel");
     $("sealed").classList.add("out"); await wait(350);
     $("sealed").hidden = true; $("stage").hidden = false; $("stage").classList.add("in");
@@ -209,21 +203,34 @@
     $("brief").hidden = false;
   }
 
-  function decode(s) {
-    s = s.replace(/-/g, "+").replace(/_/g, "/");
-    while (s.length % 4) s += "=";
-    const bytes = Uint8Array.from(atob(s), c => c.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
+  /* ---- Each link's code unlocks its own pair (made by draw.py) ---- */
+  const DATA = /*DATA*/{"256f0e7f": "M5mlKP7KJXGHRIMYuJfmq+YsHak8aqHUI+NEz0izztwexl3yaqP/b6u+YxbcNDISGTa7ERwSEk3WYSHJdD2Ao+jF+XyWWXEEOI6tvMFeWFQ072JtQMfmgjZmHzvhGjjY4DMcb2ELgq3aoYxMa9I=", "952de173": "TCurkqYztjJ5vcZaHfV4tZgTSS7DlHvAfBeWuzYYjZyPcljHgKImwhde+C0GYHkmPqPm+Ca4PXQQPWTKlg6GN60p7QWvQ/kXhKqCnK4LmVriYel/kxehENc5Irp32FqZx52iS+gVrE0Xh7gZ9GtI", "c02cfe26": "il8+ir6n+8L8ns7PYHS1STx2cbBn1jHcTOBIqsmy0xAAsm4v9kq+v+VJwazMFtaH3guPmdtGekr3gnEA4HDf1+4AUtwJjBQmkD5CHx7MOeysxwu6LMf1pUTXC8Bc8+MC1QnJvAzuBhvCM0z8gEkV", "4ce0a6ed": "zW/xgmTD/DfljbNHq/urm5h72tGqpYfzRaKmaOumt4c9d0lCPCRH14uQjEjqtABxqP2ygY25C8f9kvCweKethi3Qnr0lXrS+2p/ik6mL7pKwC55UF8QC8ER1s+0G673nw+I1kwLcvv/BBDaBUoaf", "f776948d": "e1QoE+lRlMUuaR1DlJLKdFSaDYJfHI5wVZ5TmSZHHecDNNUw5Ay9grwXOBrwatEQtXxsFZNoNwOmBL+6P06uc1hsdP3aF2Z5N89J3xahfjjcls8Iot9xcfbiqeODWz9MjKwY/pbH8eSk/ZLn3Q==", "9a29ce12": "0p1BKN7vFxToqygtUqM8KUGBMBo2IJ7as3tvSVGNlUvVpXod8mRY+TVzDd5iBG+DrYtyDXqa0td5lYpqLQlq5FhDByCwfr5cG1UFlwpQSkdXpddTxtSiySPwpRF1zTkUeB/44aKHIRDoOyGgxw==", "b559bf6b": "tMpNzgHjLN8hnKj0VTiv3N1XIo8vTQ6m6aW1ymxc7xL6y5jNgriI87eFMemTJVUQgE93ixR9/HC5TigKL7nhzRh85et/rNSbANEvmcoEA0cH4evfisYAUgfEF47rH7aSDBLabv5QcjY2win1O0+W+w==", "4e13be79": "aFfM7gAKSsMc4m2BCg6WMIbfr4m9abNIQu+ReSFum3mSjJl9IlSy14h2Myk9Uog9RCdnrzfTeHhh2tr/cWcpyyLyi9bIGTEHs7sPoEBqRBoZJ3XB6NzKLoHXYedHVBYTIPbfEJi2rvcxL+ZCQQ==", "ede76c4a": "m6kgkgsIiSXRP8SbKZnRt1klHFNVWv+eVcin4y316dJg3m2tRLR3V+HqGpaDZSH+Tl5GV+m11qHReHWEgZ07nnGkEM9rvW/e8spcLW+8SbW8/ROa4JGppsuL0kzLvuXGMdppYanFxxt7SFn89Q==", "752a9657": "PRGIDPNRdGNJ08ax7H4PojdyvSwUZwhipQ3P7JoBCSDouKiLMxq7BG2PmGaSRn8Lb0dtZbXTdFYgTOmrqHlE15WHOpAOJzaqbvkUoGSiw0oLr2CXYH9inH2B2T0v7Tly1ceF5K6b/1CAvTI=", "b942bcce": "Cp4zYnmjSrGwhZ+w1sq3wwciyRyv4hXBy9ko/uF1cJyvmgJvo6UnQYtlNo8NriDikpBpNhCZ+aKzlo09qYql58ZgZ705Vx87CcXwyS+ybhqfb1chiH6+NrFruJKAlBS6txg8uATatGKJWRxSoNCbFPq9ts8WC1hBXJU14t/KhL5mh1aJD6gUBMSJWcmhwY3IsOU95kP8smDgpRt0EmlNDDUgtd6ou+7qFW+3Rt8BIyKhTwlClzaPYNw=", "e0579c36": "3LCUZEoRzC14eDJeCigoQ9JBAdiucjzV9mOx/0icyPCCWCtbzLCGzzvBfTJN6B5h862cG/lXMFr9uhERyfcHPldwG6wH1L7Ej8+Txp5e9zVR8lqhxeoJ9+MLxi+omcRsumvtXzO0w9GNNebWuiE3RX4="}/*END*/;
+  function fnv(s) {
+    let h = 0x811c9dc5;
+    for (const b of new TextEncoder().encode(s)) h = Math.imul(h ^ b, 0x01000193) >>> 0;
+    return h;
+  }
+  function unlock(code) {
+    const box = DATA[fnv("id:" + code).toString(16).padStart(8, "0")];
+    if (!box) return null;
+    const raw = Uint8Array.from(atob(box), c => c.charCodeAt(0));
+    let a = fnv("k:" + code);
+    for (let i = 0; i < raw.length; i++) { // mulberry32
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), a | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      raw[i] ^= ((t ^ (t >>> 14)) >>> 0) & 255;
+    }
+    return JSON.parse(new TextDecoder().decode(raw));
   }
   try {
-    const h = location.hash.slice(1);
-    if (h.startsWith("c=")) {
-      const d = decode(h.slice(2));
+    const d = unlock(decodeURIComponent(location.hash.slice(1)).trim().toLowerCase());
+    if (d && d.c) {
       $("hello").textContent = d.c + ",";
       $("pick").hidden = false;
       $("open").onclick = () => reveal(d);
-    } else if (h.startsWith("v=")) {
-      decode(h.slice(2)).p.forEach(([c, m]) => {
+    } else if (d && d.p) {
+      d.p.forEach(([c, m]) => {
         const tr = document.createElement("tr");
         tr.innerHTML = "<td></td><td></td>";
         tr.children[0].textContent = c; tr.children[1].textContent = m;
