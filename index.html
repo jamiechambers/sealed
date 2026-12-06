@@ -65,7 +65,7 @@
       <p class="small" id="hello"></p>
       <h1>Man of The Year Awards</h1>
       <div id="sealed" class="content">
-        <p>You have been assigned a <b>Man</b> to <b>Champion</b>. Nobody else has seen who.</p>
+        <p>You have been assigned a <b>Man</b> to <b>Champion</b>.</p>
         <button id="open">Reveal your man</button>
       </div>
       <div id="opened" hidden class="content in">
@@ -80,9 +80,6 @@
     <section id="verify" hidden class="content in">
       <h1>The Draw</h1>
       <table id="pairs"></table>
-      <p>Seal sent to the group before the draw:</p>
-      <p class="seal" id="sealHash"></p>
-      <p id="check" class="small"></p>
     </section>
 
     <section id="none" hidden class="content in">
@@ -140,11 +137,6 @@
           tr.children[1].textContent = m;
           $("pairs").appendChild(tr);
         });
-        const text = d.p.map(([c, m]) => c + ">" + m).join("\n") + "\n" + d.s;
-        $("sealHash").textContent = (await sha256(text)).slice(0, 12);
-        $("check").innerHTML = d.p.every(([c, m]) => c !== m)
-          ? "This seal is worked out from the list above. If it matches the one in the group chat, the draw hasn't been touched."
-          : '<span class="bad">Something is wrong with this draw.</span>';
         $("verify").hidden = false;
       } else { $("none").hidden = false; }
     } catch (e) { $("none").hidden = false; }
